@@ -1,0 +1,122 @@
+default:
+  image: maven:3.8-jdk-11
+  before_script:
+    - echo "Setting up test environment..."
+    - export HEADLESS=true
+    - echo "Install latest version of Chrome"
+    - wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | apt-key add -
+    - sh -c 'echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" >> /etc/apt/sources.list.d/google.list'
+    - apt-get update && apt-get install -y google-chrome-stable
+    - export CHROME_BIN=/usr/bin/google-chrome
+    - echo "Chrome installed successfully"
+
+stages:
+  - sanity-tests
+  - regression-tests
+  - api-tests
+  - retest
+  - cleanup
+
+# ==================== SANITY TESTS ====================
+sanity-job:
+  stage: sanity-tests
+  script:
+    - mvn clean test -Dtestng.xml=src/test/resources/testng/sanity.xml
+  rules:
+    - if: '$CI_COMMIT_MESSAGE !~ /.*regression.*/ && $CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
+  environment: staging
+  artifacts:
+    when: always
+    paths:
+      - allure-results/
+      - logs/
+      - target/surefire-reports/
+    expire_in: 15 days
+
+# ==================== REGRESSION TESTS ====================
+regression-job:
+  stage: regression-tests
+  script:
+    - mvn clean test -Dtestng.xml=src/test/resources/testng/regression.xml
+  rules:
+    - if: '$CI_COMMIT_MESSAGE =~ /.*regression.*/ && $CI_PIPELINE_SOURCE == "merge_request_event"'
+  environment: staging
+  timeout: 7h
+  artifacts:
+    when: always
+    paths:
+      - allure-results/
+      - logs/
+      - target/surefire-reports/
+      - target/surefire-reports/testng-failed.xml
+    expire_in: 15 days
+
+# ==================== RERUN FAILED TESTS ====================
+rerun-failed-tests:
+  stage: retest
+  needs:
+    - job: regression-job
+      artifacts: true
+  script:
+    - cp target/surefire-reports/testng-failed.xml src/test/resources/testng/failedTest.xml
+    - mvn clean test -Dtestng.xml=src/test/resources/testng/failedTest.xml
+  rules:
+    - if: '$CI_COMMIT_MESSAGE =~ /.*regression.*/ && $CI_PIPELINE_SOURCE == "merge_request_event"'
+  environment: staging
+  timeout: 3h
+  artifacts:
+    when: always
+    paths:
+      - allure-results/
+      - target/surefire-reports/
+      - src/test/resources/testng/failedTest.xml
+    expire_in: 15 days
+
+# ==================== API TESTS ====================
+api-tests-job:
+  stage: api-tests
+  variables:
+    TESTRAIL_URL: "https://your-org.testrail.net"
+    TESTRAIL_USER: "automation@example.com"
+    # TESTRAIL_PASSWORD: Set in CI/CD variables (masked)
+    # TESTRAIL_RUN_ID: Set in CI/CD variables
+  script:
+    - mvn clean test -Dtestng.xml=src/test/resources/testng/api-tests.xml
+  rules:
+    - if: '$CI_COMMIT_MESSAGE =~ /.*api.*/ && $CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$TRIGGER_API_TESTS == "true"'
+  environment: staging
+  artifacts:
+    when: always
+    paths:
+      - allure-results/
+      - logs/
+    expire_in: 15 days
+
+# ==================== CI/CD TRIGGER JOB ====================
+cicd-trigger-job:
+  stage: api-tests
+  variables:
+    TRIGGER_PIPELINE_JOB: "false"
+  script:
+    - mvn clean test -Dtestng.xml=src/test/resources/testng/api-tests.xml
+  rules:
+    - if: '$TRIGGER_PIPELINE_JOB == "true"'
+  environment: staging
+  artifacts:
+    when: always
+    paths:
+      - allure-results/
+    expire_in: 15 days
+
+# ==================== CLEANUP ====================
+cleanup-job:
+  stage: cleanup
+  script:
+    - echo "Running post-test cleanup..."
+    - mvn clean test -Dtestng.xml=src/test/resources/testng/cleanup.xml || true
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  environment: staging
+  when: always

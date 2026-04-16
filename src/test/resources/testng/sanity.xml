@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Sanity Test Suite" parallel="classes" thread-count="3">
+    <test name="Sanity Tests">
+        <groups>
+            <run>
+                <include name="sanity"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.saucedemo.web.tests.login.LoginTest"/>
+            <class name="com.saucedemo.web.tests.products.ProductsTest"/>
+            <class name="com.saucedemo.web.tests.cart.CartTest"/>
+            <class name="com.saucedemo.web.tests.checkout.CheckoutTest"/>
+        </classes>
+    </test>
+    <listeners>
+        <listener class-name="com.saucedemo.listeners.AllureListener"/>
+        <listener class-name="com.saucedemo.listeners.RetryListener"/>
+    </listeners>
+</suite>

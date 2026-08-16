@@ -1,9 +1,6 @@
 package com.saucedemo.lib.support;
 
-/**
- * Centralized test data constants.
- * Replace these with actual test data values relevant to your application.
- */
+/** Centralized SauceDemo UI constants. */
 public class TestData {
 
     // Automation naming prefix
@@ -42,7 +39,4 @@ public class TestData {
     // Test file paths
     public static final String TEST_CSV_PATH = "src/test/resources/testdata/sample.csv";
     public static final String TEST_JSON_PATH = "src/test/resources/testdata/sample.json";
-
-    // External test data URLs (replace with actual URLs if needed)
-    public static final String EXTERNAL_DATA_URL = "https://example.com/testdata/";
 }

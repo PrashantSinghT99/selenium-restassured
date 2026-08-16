@@ -1,6 +1,9 @@
 package com.saucedemo.lib.base;
 
-import org.openqa.selenium.*;
+import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.NoSuchElementException;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.FluentWait;
@@ -17,8 +20,8 @@ public class UiBase extends DriverManager {
     public boolean awaitForPageToLoad() {
         try {
             new WebDriverWait(getDriver(), Duration.ofSeconds(30)).until(
-                    webDriver -> ((JavascriptExecutor) webDriver)
-                            .executeScript("return document.readyState").equals("complete"));
+                    webDriver -> "complete".equals(((JavascriptExecutor) webDriver)
+                            .executeScript("return document.readyState")));
             return true;
         } catch (Exception e) {
             return false;

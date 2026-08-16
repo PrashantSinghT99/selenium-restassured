@@ -1,7 +1,12 @@
 package com.saucedemo.lib.base;
 
 import com.slack.api.Slack;
-import com.slack.api.model.block.*;
+import com.slack.api.model.block.Blocks;
+import com.slack.api.model.block.ContextBlock;
+import com.slack.api.model.block.ContextBlockElement;
+import com.slack.api.model.block.HeaderBlock;
+import com.slack.api.model.block.LayoutBlock;
+import com.slack.api.model.block.SectionBlock;
 import com.slack.api.model.block.composition.MarkdownTextObject;
 import com.slack.api.model.block.composition.PlainTextObject;
 import com.slack.api.model.block.element.BlockElements;
@@ -9,32 +14,44 @@ import com.slack.api.webhook.Payload;
 
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Properties;
+import java.util.UUID;
 
 public class SlackReporter {
 
-    public static Properties properties;
-    public static List<LayoutBlock> blocksList = new ArrayList<>();
+    private static final Properties PROPERTIES = new Properties();
+    private static final List<LayoutBlock> BLOCKS_LIST = new ArrayList<>();
 
     static {
-        try {
-            properties = new Properties();
-            properties.load(new FileInputStream(
-                    System.getProperty("user.dir") + "/src/main/resources/slack.properties"));
+        try (FileInputStream input = new FileInputStream(
+                System.getProperty("user.dir") + "/src/main/resources/slack.properties")) {
+            PROPERTIES.load(input);
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    private static final String URL = properties.getProperty("WEBHOOK_URL");
+    private static final String URL = PROPERTIES.getProperty("WEBHOOK_URL");
     private static int TOTAL_PASSED_TESTS = 0;
     private static int TOTAL_FAILED_TESTS = 0;
-    public static boolean IS_SUIT_FAILED;
+    private static boolean suiteFailed;
     private static final String RESULT_UID = "ID-" + UUID.randomUUID().toString().substring(0, 10);
-    private static final boolean SHOW_ONLY_FAILED = Objects.nonNull(properties.getProperty("SHOW_FAILED_RESULTS_ONLY"))
-            && properties.getProperty("SHOW_FAILED_RESULTS_ONLY").equalsIgnoreCase("true");
+    private static final boolean SHOW_ONLY_FAILED = Objects.nonNull(PROPERTIES.getProperty("SHOW_FAILED_RESULTS_ONLY"))
+            && PROPERTIES.getProperty("SHOW_FAILED_RESULTS_ONLY").equalsIgnoreCase("true");
 
     private SlackReporter() { }
+
+    public static String getProperty(String key) {
+        return PROPERTIES.getProperty(key);
+    }
+
+    public static boolean hasSuiteFailed() {
+        return suiteFailed;
+    }
 
     public static void sendNotification(List<LayoutBlock> blocksList) {
         Slack slack = Slack.getInstance();
@@ -76,64 +93,65 @@ public class SlackReporter {
             Map<String, ArrayList<Object[]>> suiteInfo,
             Map<String, ArrayList<Object[]>> testInfo) {
 
-        blocksList.add(buildContext(buildContextElements(
+        BLOCKS_LIST.clear();
+        BLOCKS_LIST.add(buildContext(buildContextElements(
                 "*Executed Suite on* " + BaseConfig.getEnvironment()
                         + " *| Base URL:* " + BaseConfig.getBaseUrl())));
 
         for (Map.Entry<String, ArrayList<Object[]>> entry : suiteInfo.entrySet()) {
             String suiteName = entry.getKey();
             ArrayList<Object[]> testContextInfo = entry.getValue();
-            IS_SUIT_FAILED = isSuiteFailed(testContextInfo);
+            suiteFailed = isSuiteFailed(testContextInfo);
 
-            blocksList.add(buildContext(buildContextElements("*Suite Info:*")));
-            buildHeaderWithStatus(IS_SUIT_FAILED, suiteName);
+            BLOCKS_LIST.add(buildContext(buildContextElements("*Suite Info:*")));
+            buildHeaderWithStatus(suiteFailed, suiteName);
             buildDurationInfo(suiteDuration);
-            blocksList.add(buildDivider());
+            BLOCKS_LIST.add(buildDivider());
 
             testContextInfo.forEach(testContext -> {
-                blocksList.add(buildContext(buildContextElements("*Test Class:*")));
+                BLOCKS_LIST.add(buildContext(buildContextElements("*Test Class:*")));
                 for (Map.Entry<String, ArrayList<Object[]>> e : testInfo.entrySet()) {
                     String[] classDetails = e.getKey().split("-->");
                     ArrayList<Object[]> testResults = e.getValue();
                     if (classDetails[1].equals(testContext[0])) {
                         Object[] resultCount = buildClassHeaderWithStats(classDetails[0], testResults);
                         if (!(SHOW_ONLY_FAILED && (int) resultCount[1] == 0)) {
-                            blocksList.add(buildContext(buildContextElements("*Test Results:*")));
-                            blocksList.add(buildDivider());
+                            BLOCKS_LIST.add(buildContext(buildContextElements("*Test Results:*")));
+                            BLOCKS_LIST.add(buildDivider());
                         }
                         testResults.forEach(result -> {
                             String retried = result[2].equals(true) ? " [Retried]" : "";
                             if (result[1].equals(1)) {
                                 if (!SHOW_ONLY_FAILED) {
-                                    blocksList.add(buildContext(buildContextElements(
+                                    BLOCKS_LIST.add(buildContext(buildContextElements(
                                             "* PASS   " + result[0] + "*" + retried)));
                                 }
                             } else {
-                                blocksList.add(buildContext(buildContextElements(
+                                BLOCKS_LIST.add(buildContext(buildContextElements(
                                         "* FAIL   " + result[0] + "*" + retried)));
                             }
                         });
                         TOTAL_PASSED_TESTS += (int) resultCount[0];
                         TOTAL_FAILED_TESTS += (int) resultCount[1];
-                        blocksList.add(buildDivider());
+                        BLOCKS_LIST.add(buildDivider());
                     }
                 }
-                blocksList.add(buildContext(buildContextElements(
+                BLOCKS_LIST.add(buildContext(buildContextElements(
                         "End of results for *" + testContext[0] + "*     Result ID: " + RESULT_UID)));
-                blocksList.add(buildDivider());
+                BLOCKS_LIST.add(buildDivider());
             });
 
-            blocksList.add(buildMarkDownSection(
+            BLOCKS_LIST.add(buildMarkDownSection(
                     "*Total Tests:* " + (TOTAL_PASSED_TESTS + TOTAL_FAILED_TESTS)
                             + "      *Passed:* " + TOTAL_PASSED_TESTS
                             + "      *Failed:* " + TOTAL_FAILED_TESTS));
-            blocksList.add(buildContext(buildContextElements(
+            BLOCKS_LIST.add(buildContext(buildContextElements(
                     "End of results for suite *" + suiteName + "*")));
-            blocksList.add(buildDivider());
+            BLOCKS_LIST.add(buildDivider());
             TOTAL_PASSED_TESTS = 0;
             TOTAL_FAILED_TESTS = 0;
         }
-        return blocksList;
+        return List.copyOf(BLOCKS_LIST);
     }
 
     public static boolean isSuiteFailed(ArrayList<Object[]> allTests) {
@@ -141,14 +159,14 @@ public class SlackReporter {
     }
 
     private static void buildHeaderWithStatus(boolean failed, String name) {
-        blocksList.add(buildBlockHeader((!failed ? "PASS   " : "FAIL   ") + name));
+        BLOCKS_LIST.add(buildBlockHeader((!failed ? "PASS   " : "FAIL   ") + name));
     }
 
     private static void buildDurationInfo(String duration) {
         String[] time = duration.split(":");
         String branchName = Objects.nonNull(System.getProperty("BRANCH_NAME"))
                 ? "  | Branch: " + System.getProperty("BRANCH_NAME") : "";
-        blocksList.add(buildContext(buildContextElements(
+        BLOCKS_LIST.add(buildContext(buildContextElements(
                 "  Duration:  " + time[0] + " min " + time[1] + " sec" + branchName)));
     }
 
@@ -157,7 +175,7 @@ public class SlackReporter {
         int failed = (int) results.stream().filter(r -> r[1].equals(2)).count();
         String info = "        Passed: *" + passed + "*     Failed: *" + failed + "*";
         String header = (failed > 0 ? "*FAIL   " : "*PASS   ") + className + "*";
-        blocksList.add(buildMarkDownSection(header + info));
+        BLOCKS_LIST.add(buildMarkDownSection(header + info));
         return new Object[]{passed, failed};
     }
 

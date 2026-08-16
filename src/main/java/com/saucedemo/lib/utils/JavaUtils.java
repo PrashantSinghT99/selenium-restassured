@@ -11,7 +11,12 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.List;
+import java.util.TimeZone;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -93,15 +98,17 @@ public class JavaUtils {
         Calendar c = Calendar.getInstance();
         c.setTime(parsed);
 
-        int field;
-        switch (unit.toUpperCase()) {
-            case "YEAR":   field = Calendar.YEAR; break;
-            case "MONTH":  field = Calendar.MONTH; break;
-            case "DATE":   field = Calendar.DATE; break;
-            case "HOUR":   field = Calendar.HOUR; break;
-            case "MINUTE": field = Calendar.MINUTE; break;
-            case "SECOND": field = Calendar.SECOND; break;
-            default: return inputTime;
+        int field = switch (unit.toUpperCase()) {
+            case "YEAR" -> Calendar.YEAR;
+            case "MONTH" -> Calendar.MONTH;
+            case "DATE" -> Calendar.DATE;
+            case "HOUR" -> Calendar.HOUR;
+            case "MINUTE" -> Calendar.MINUTE;
+            case "SECOND" -> Calendar.SECOND;
+            default -> -1;
+        };
+        if (field == -1) {
+            return inputTime;
         }
         c.add(field, amount);
         return sdf.format(c.getTime());

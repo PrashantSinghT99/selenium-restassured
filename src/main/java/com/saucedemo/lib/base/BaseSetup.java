@@ -1,6 +1,5 @@
 package com.saucedemo.lib.base;
 
-import com.saucedemo.lib.enums.Shared;
 import com.saucedemo.lib.utils.Log;
 import com.saucedemo.testrail.TestRailResults;
 import com.saucedemo.web.actions.login.LoginPage;
@@ -9,7 +8,10 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.logging.LogEntries;
 import org.openqa.selenium.logging.LogEntry;
 import org.testng.ITestResult;
-import org.testng.annotations.*;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.AfterSuite;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.BeforeSuite;
 
 import com.google.common.collect.ImmutableMap;
 
@@ -27,14 +29,14 @@ public class BaseSetup {
         writeAllureEnvironment();
     }
 
-    @BeforeClass(alwaysRun = true)
-    protected void classSetup() {
+    @BeforeMethod(alwaysRun = true)
+    protected void testSetup() {
         DriverManager driverManager = new DriverManager();
         driver = driverManager.initializeDriver();
         driver.get(BaseConfig.getBaseUrl());
 
-        LoginPage loginPage = new LoginPage();
-        if (loginPage.isLoginPageDisplayed()) {
+        if (shouldAutoLogin()) {
+            LoginPage loginPage = new LoginPage();
             loginPage.userLogin(BaseConfig.getDefaultUsername(), BaseConfig.getDefaultPassword());
             Log.info("Logged in with default user: " + BaseConfig.getDefaultUsername());
         }
@@ -42,30 +44,31 @@ public class BaseSetup {
 
     @AfterMethod(alwaysRun = true)
     protected void afterMethod(ITestResult result) {
-        captureConsoleLog();
-
-        if (result.getStatus() == ITestResult.FAILURE) {
-            testRailResults.addResultFailed(result);
-        } else if (result.getStatus() == ITestResult.SUCCESS) {
-            testRailResults.addResultPassed(result);
+        try {
+            captureConsoleLog();
+            if (result.getStatus() == ITestResult.FAILURE) {
+                testRailResults.addResultFailed(result);
+            } else if (result.getStatus() == ITestResult.SUCCESS) {
+                testRailResults.addResultPassed(result);
+            }
+        } finally {
+            Log.info("Closing isolated browser session for " + result.getMethod().getMethodName());
+            DriverManager.quitDriver();
         }
     }
 
-    @AfterClass(alwaysRun = true)
-    protected void classTeardown() {
-        Log.info("Tearing down driver for class");
-        DriverManager.quitDriver();
+    protected boolean shouldAutoLogin() {
+        return true;
     }
 
     @AfterSuite(alwaysRun = true)
     public void suiteTeardown() {
-        Shared.tearDown();
         Log.info("======= Test Suite Completed =======");
     }
 
     private void captureConsoleLog() {
         try {
-            WebDriver currentDriver = DriverManager.getDriver();
+            WebDriver currentDriver = DriverManager.getDriverOrNull();
             if (currentDriver != null) {
                 LogEntries logs = currentDriver.manage().logs().get("browser");
                 StringBuilder logBuilder = new StringBuilder();

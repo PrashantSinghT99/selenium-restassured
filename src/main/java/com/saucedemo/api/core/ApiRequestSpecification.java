@@ -50,42 +50,44 @@ public class ApiRequestSpecification {
     }
 
     public ApiRequestSpecification addCookies(Map<String, String> cookies) {
-        this.cookies = cookies;
+        this.cookies = Map.copyOf(cookies);
         return this;
     }
 
     public Map<String, String> getCookies() {
-        return cookies;
+        return cookies == null ? null : Map.copyOf(cookies);
     }
 
     public ApiRequestSpecification addHeaders(Map<String, String> headers) {
-        this.headers = headers;
+        this.headers = new HashMap<>(headers);
         return this;
     }
 
     public Map<String, String> getHeaders() {
-        return headers;
+        return headers == null ? null : Map.copyOf(headers);
     }
 
     public ApiRequestSpecification addQueryParams(Map<String, Object> queryParams) {
-        this.queryParams = queryParams;
+        this.queryParams = new HashMap<>(queryParams);
         return this;
     }
 
     public Map<String, Object> getQueryParams() {
-        return queryParams;
+        return queryParams == null ? null : Map.copyOf(queryParams);
     }
 
     public ApiRequestSpecification addQueryParam(String key, Object value) {
-        if (this.queryParams == null)
+        if (this.queryParams == null) {
             queryParams = new HashMap<>();
+        }
         this.queryParams.put(key, value);
         return this;
     }
 
     public ApiRequestSpecification addHeader(String key, String value) {
-        if (this.headers == null)
+        if (this.headers == null) {
             headers = new HashMap<>();
+        }
         this.headers.put(key, value);
         return this;
     }

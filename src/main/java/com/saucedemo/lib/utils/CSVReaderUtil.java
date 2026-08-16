@@ -3,8 +3,10 @@ package com.saucedemo.lib.utils;
 import com.opencsv.CSVReader;
 import com.opencsv.exceptions.CsvValidationException;
 
-import java.io.FileReader;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,7 +14,8 @@ public class CSVReaderUtil {
 
     public static List<String[]> readCSV(String filePath) throws IOException, CsvValidationException {
         List<String[]> records = new ArrayList<>();
-        try (CSVReader reader = new CSVReader(new FileReader(filePath))) {
+        try (CSVReader reader = new CSVReader(Files.newBufferedReader(
+                Path.of(filePath), StandardCharsets.UTF_8))) {
             String[] line;
             while ((line = reader.readNext()) != null) {
                 records.add(line);

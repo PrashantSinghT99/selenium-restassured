@@ -1,13 +1,24 @@
 package com.saucedemo.listeners;
 
 import com.slack.api.model.block.LayoutBlock;
-import org.testng.*;
+import org.testng.IReporter;
+import org.testng.ISuite;
+import org.testng.ISuiteResult;
+import org.testng.ITestContext;
+import org.testng.ITestResult;
 import org.testng.xml.XmlSuite;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
-import static com.saucedemo.lib.base.SlackReporter.*;
+import static com.saucedemo.lib.base.SlackReporter.buildTestNgSlackMessage;
+import static com.saucedemo.lib.base.SlackReporter.getProperty;
+import static com.saucedemo.lib.base.SlackReporter.hasSuiteFailed;
+import static com.saucedemo.lib.base.SlackReporter.sendNotification;
 
 public class TestNGSlackReporter implements IReporter {
 
@@ -29,9 +40,9 @@ public class TestNGSlackReporter implements IReporter {
         List<LayoutBlock> slackPayload = buildTestNgSlackMessage(suiteDuration, testSuite, testClass);
 
         try {
-            boolean notifyOnlyOnFailure = Objects.nonNull(properties.getProperty("NOTIFY_ONLY_ON_FAILURE"))
-                    && properties.getProperty("NOTIFY_ONLY_ON_FAILURE").equalsIgnoreCase("true");
-            if (IS_SUIT_FAILED && notifyOnlyOnFailure) {
+            boolean notifyOnlyOnFailure = Objects.nonNull(getProperty("NOTIFY_ONLY_ON_FAILURE"))
+                    && getProperty("NOTIFY_ONLY_ON_FAILURE").equalsIgnoreCase("true");
+            if (hasSuiteFailed() && notifyOnlyOnFailure) {
                 sendNotification(slackPayload);
             } else if (!notifyOnlyOnFailure) {
                 sendNotification(slackPayload);

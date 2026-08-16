@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <!-- BookingApiClient is intentionally injected for testability and is immutable in practice. -->
+    <Match>
+        <Class name="com.saucedemo.api.booking.BookingCleanup"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+</FindBugsFilter>

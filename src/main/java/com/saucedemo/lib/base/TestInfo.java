@@ -3,7 +3,11 @@ package com.saucedemo.lib.base;
 import org.testng.ITestContext;
 import org.testng.ITestResult;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -74,7 +78,9 @@ public class TestInfo {
     public List<Map<String, Object>> getFailedTests() {
         List<Map<String, Object>> failed = new ArrayList<>();
         for (Map<String, Object> r : testResults) {
-            if ("FAILED".equals(r.get("status"))) failed.add(r);
+            if ("FAILED".equals(r.get("status"))) {
+                failed.add(r);
+            }
         }
         return failed;
     }

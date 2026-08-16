@@ -1,119 +1,110 @@
 package com.saucedemo.api.core;
 
-import com.google.gson.Gson;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.qameta.allure.restassured.AllureRestAssured;
 import io.restassured.RestAssured;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.http.Header;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class ApiClient {
 
-    public ApiResponse executeRequest(HttpMethod requestType, String baseUrl) {
-        return baseRestImpl(requestType, baseUrl, null, null, null, null, null);
+    private final ObjectMapper objectMapper;
+
+    public ApiClient() {
+        this(new ObjectMapper());
     }
 
-    public ApiResponse executeRequest(HttpMethod requestType, String baseUrl, Map<String, String> cookies) {
-        return baseRestImpl(requestType, baseUrl, cookies, null, null, null, null);
+    ApiClient(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
     }
 
-    public ApiResponse executeRequest(HttpMethod requestType, String baseUrl, Map<String, String> cookies, Map<String, String> headers) {
-        return baseRestImpl(requestType, baseUrl, cookies, headers, null, null, null);
-    }
-
-    public ApiResponse executeRequest(HttpMethod requestType, String baseUrl, Map<String, String> cookies, Map<String, String> headers, Map<String, Object> queryParams) {
-        return baseRestImpl(requestType, baseUrl, cookies, headers, queryParams, null, null);
-    }
-
-    public ApiResponse executeRequest(HttpMethod requestType, String baseUrl, Map<String, String> cookies, Map<String, String> headers, Map<String, Object> queryParams, String contentType, String content) {
-        return baseRestImpl(requestType, baseUrl, cookies, headers, queryParams, contentType, content);
+    public ApiResponse executeRequest(HttpMethod requestType, String url) {
+        return executeRequest(requestType, new ApiRequestSpecification().addBaseUrl(url));
     }
 
     public ApiResponse executeRequest(HttpMethod requestType, ApiRequestSpecification requestSpec) {
-        if (requestSpec.getContentObj() != null) {
-            if (requestSpec.getContentType() != null
-                    && requestSpec.getContentType().equalsIgnoreCase(ContentType.APPLICATION_JSON.toString())) {
-                String content;
-                if (!(requestSpec.getContentObj() instanceof String)) {
-                    content = new Gson().toJson(requestSpec.getContentObj());
-                } else {
-                    content = (String) requestSpec.getContentObj();
-                }
-                requestSpec.addPayload(content);
-            }
-        }
-        return baseRestImpl(requestType, requestSpec.getBaseUrl(), requestSpec.getCookies(),
-                requestSpec.getHeaders(), requestSpec.getQueryParams(),
-                requestSpec.getContentType(), requestSpec.getContent());
-    }
-
-    private ApiResponse baseRestImpl(HttpMethod requestType, String baseUrl, Map<String, String> cookies,
-                                     Map<String, String> headers, Map<String, Object> queryParams,
-                                     String contentType, String content) {
+        validate(requestType, requestSpec);
         RequestSpecBuilder builder = new RequestSpecBuilder();
 
-        if (cookies != null && !cookies.isEmpty()) builder.addCookies(cookies);
-        if (headers != null && !headers.isEmpty()) builder.addHeaders(headers);
-        if (queryParams != null && !queryParams.isEmpty()) builder.addQueryParams(queryParams);
-        if (contentType != null) builder.setContentType(contentType);
-        if (content != null) builder.setBody(content);
+        if (requestSpec.getCookies() != null) {
+            builder.addCookies(requestSpec.getCookies());
+        }
+        if (requestSpec.getHeaders() != null) {
+            builder.addHeaders(requestSpec.getHeaders());
+        }
+        if (requestSpec.getQueryParams() != null) {
+            builder.addQueryParams(requestSpec.getQueryParams());
+        }
+        if (requestSpec.getContentType() != null) {
+            builder.setContentType(requestSpec.getContentType());
+        }
+        Object payload = requestSpec.getContentObj() != null
+                ? requestSpec.getContentObj() : requestSpec.getContent();
+        if (payload != null) {
+            builder.setBody(serialize(payload));
+        }
 
-        RequestSpecification spec = builder.build();
-
-        long startTime = System.currentTimeMillis();
-        Response response = execute(baseUrl, requestType, spec);
-        long responseTime = System.currentTimeMillis() - startTime;
-
-        return processResponse(response, responseTime);
+        return execute(requestType, requestSpec.getBaseUrl(), builder.build());
     }
 
-    private ApiResponse processResponse(Response response, long responseTime) {
-        ApiResponse apiResponse = new ApiResponse();
-        if (response != null) {
-            apiResponse.setResponseTime(responseTime);
-            if (response.getBody() != null)
-                apiResponse.setResponseBody(response.getBody().asString());
-            apiResponse.setStatusCode(response.getStatusCode());
-            apiResponse.setStatusLine(response.getStatusLine());
-            apiResponse.setCookies(response.getCookies());
-
-            if (response.getHeaders() != null && response.getHeaders().size() > 0) {
-                Map<String, String> responseHeaders = new HashMap<>();
-                for (Header header : response.getHeaders())
-                    responseHeaders.put(header.getName(), header.getValue());
-                apiResponse.setHeaders(responseHeaders);
-            }
+    private ApiResponse execute(HttpMethod requestType, String url, RequestSpecification specification) {
+        long startedAt = System.nanoTime();
+        try {
+            RequestSpecification request = RestAssured.given()
+                    .filter(new AllureRestAssured())
+                    .spec(specification);
+            Response response = switch (requestType) {
+                case GET -> request.get(url);
+                case POST -> request.post(url);
+                case PUT -> request.put(url);
+                case PATCH -> request.patch(url);
+                case DELETE -> request.delete(url);
+            };
+            return mapResponse(response, (System.nanoTime() - startedAt) / 1_000_000);
+        } catch (RuntimeException exception) {
+            throw new ApiClientException("API " + requestType + " failed for " + url, exception);
         }
+    }
+
+    private ApiResponse mapResponse(Response response, long responseTimeMillis) {
+        ApiResponse apiResponse = new ApiResponse();
+        apiResponse.setResponseTime(responseTimeMillis);
+        apiResponse.setResponseBody(response.getBody().asString());
+        apiResponse.setStatusCode(response.getStatusCode());
+        apiResponse.setStatusLine(response.getStatusLine());
+        apiResponse.setCookies(response.getCookies());
+
+        Map<String, String> headers = new LinkedHashMap<>();
+        for (Header header : response.getHeaders()) {
+            headers.put(header.getName(), header.getValue());
+        }
+        apiResponse.setHeaders(headers);
         return apiResponse;
     }
 
-    private Response execute(String baseUrl, HttpMethod requestType, RequestSpecification spec) {
-        Response response = null;
-        try {
-            switch (requestType) {
-                case GET:
-                    response = RestAssured.given().spec(spec).get(baseUrl);
-                    break;
-                case POST:
-                    response = RestAssured.given().spec(spec).post(baseUrl);
-                    break;
-                case PUT:
-                    response = RestAssured.given().spec(spec).put(baseUrl);
-                    break;
-                case PATCH:
-                    response = RestAssured.given().spec(spec).patch(baseUrl);
-                    break;
-                case DELETE:
-                    response = RestAssured.given().spec(spec).delete(baseUrl);
-                    break;
-            }
-        } catch (Exception e) {
-            System.out.println("Exception for url: " + baseUrl);
-            e.printStackTrace();
+    private String serialize(Object payload) {
+        if (payload instanceof String text) {
+            return text;
         }
-        return response;
+        try {
+            return objectMapper.writeValueAsString(payload);
+        } catch (JsonProcessingException exception) {
+            throw new ApiClientException("Unable to serialize API request payload", exception);
+        }
+    }
+
+    private void validate(HttpMethod requestType, ApiRequestSpecification requestSpec) {
+        if (requestType == null) {
+            throw new ApiClientException("HTTP method is required");
+        }
+        if (requestSpec == null || requestSpec.getBaseUrl() == null || requestSpec.getBaseUrl().isBlank()) {
+            throw new ApiClientException("Request URL is required");
+        }
     }
 }

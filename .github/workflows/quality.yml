@@ -1,0 +1,97 @@
+name: Quality Engineering CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gates:
+    name: Unit, coverage and static analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Run required Maven quality gates
+        run: mvn -B -ntp verify
+      - name: Upload unit and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: quality-reports
+          path: |
+            target/surefire-reports/
+            target/site/jacoco/
+            target/checkstyle-*.xml
+            target/spotbugsXml.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+  api-contracts:
+    name: Restful Booker API contracts
+    needs: quality-gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Run API contract tests
+        run: mvn -B -ntp test -Dtestng.xml=src/test/resources/testng/api-tests.xml
+      - name: Upload API evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-test-evidence
+          path: |
+            target/surefire-reports/
+            allure-results/
+            logs/
+          if-no-files-found: warn
+          retention-days: 14
+
+  ui-sanity:
+    name: SauceDemo UI sanity
+    needs: quality-gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HEADLESS: "true"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Run parallel UI sanity tests
+        run: mvn -B -ntp test -Dtestng.xml=src/test/resources/testng/sanity.xml
+      - name: Upload UI failure evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-test-evidence
+          path: |
+            target/surefire-reports/
+            allure-results/
+            logs/
+            screenshots/
+          if-no-files-found: warn
+          retention-days: 14

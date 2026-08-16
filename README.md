@@ -1,351 +1,223 @@
-# SauceDemo Automation Framework
+# Selenium Java Quality Engineering Reference Project
 
-A production-grade Selenium Java automation framework featuring both **Web UI** and **API** test automation, built with industry best practices including Page Object Model, layered architecture, parallel execution, and integrated reporting.
+[![Quality Engineering CI](https://github.com/PrashantSinghT99/selenium-java-automation/actions/workflows/quality.yml/badge.svg)](https://github.com/PrashantSinghT99/selenium-java-automation/actions/workflows/quality.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Target Application:** [SauceDemo](https://www.saucedemo.com/)
+A portfolio reference implementation built with Java 17, Selenium, REST Assured, TestNG,
+Maven, and executable JSON contracts. It is not presented as a drop-in production framework.
+Its purpose is to demonstrate how a senior SDET or test architect can reason about layered
+automation, risk-based suites, isolated parallel execution, test-data ownership, observability,
+and CI quality gates.
 
----
+The UI target is [SauceDemo](https://www.saucedemo.com/). The API target is the public
+[Restful Booker API](https://restful-booker.herokuapp.com), which provides real auth and booking
+CRUD behavior for test-automation practice.
 
-## Architecture Overview
+## Scope and non-goals
 
-```
-saucedemo-automation/
-├── .gitlab-ci.yml                          # CI/CD pipeline (6 stages)
-├── pom.xml                                 # Maven build with 20+ dependencies
-├── src/
-│   ├── main/java/com/saucedemo/
-│   │   ├── api/core/                       # REST API client layer
-│   │   │   ├── ApiClient.java              # REST-Assured HTTP client
-│   │   │   ├── ApiRequestSpecification.java# Fluent request builder
-│   │   │   ├── ApiResponse.java            # Response wrapper
-│   │   │   ├── ContentType.java            # Content type enum
-│   │   │   ├── HttpMethod.java             # HTTP method enum
-│   │   │   └── RestUrlMapper.java          # Centralized endpoint URLs
-│   │   ├── lib/
-│   │   │   ├── base/                       # Core framework classes
-│   │   │   │   ├── BaseConfig.java         # Environment configuration
-│   │   │   │   ├── BaseSetup.java          # Test lifecycle (setup/teardown)
-│   │   │   │   ├── DriverManager.java      # ThreadLocal WebDriver
-│   │   │   │   ├── PageBase.java           # PageFactory initializer
-│   │   │   │   ├── SlackReporter.java      # Slack webhook reporter
-│   │   │   │   ├── TestInfo.java           # Execution summary collector
-│   │   │   │   └── UiBase.java             # Common UI interactions
-│   │   │   ├── enums/                      # Framework enums
-│   │   │   │   ├── ExpectedMessage.java    # Expected assertion messages
-│   │   │   │   ├── Shared.java             # ThreadLocal shared state
-│   │   │   │   ├── SortOption.java         # Product sort options
-│   │   │   │   └── User.java              # Test user credentials
-│   │   │   ├── support/                    # Test support classes
-│   │   │   │   ├── CleanUp.java            # Post-test resource cleanup
-│   │   │   │   └── TestData.java           # Centralized test constants
-│   │   │   └── utils/                      # Utility classes
-│   │   │       ├── CSVReaderUtil.java       # CSV file reader
-│   │   │       ├── EmailUtils.java          # SMTP email sender
-│   │   │       ├── GenericUtils.java        # Cookie transformer
-│   │   │       ├── JavaUtils.java           # Date/time/regex helpers
-│   │   │       ├── JsonUtils.java           # JSON parse/path/serialize
-│   │   │       ├── JsoupUtils.java          # HTML document parser
-│   │   │       └── Log.java                # Log4j2 wrapper
-│   │   ├── listeners/                      # TestNG listeners
-│   │   │   ├── AllureListener.java         # Screenshot on failure
-│   │   │   ├── ApiLogListener.java         # API test logging + TestRail
-│   │   │   ├── RetryAnalyzer.java          # Failed test retry (1x)
-│   │   │   ├── RetryListener.java          # Auto-apply retry to all tests
-│   │   │   └── TestNGSlackReporter.java    # Slack notification on suite end
-│   │   ├── testrail/                       # TestRail integration
-│   │   │   ├── TestRail.java               # @TestRail annotation
-│   │   │   ├── TestRailAPI.java            # TestRail REST calls
-│   │   │   ├── TestRailAPIClient.java      # HTTP client for TestRail v2
-│   │   │   ├── TestRailAPIException.java   # Custom exception
-│   │   │   └── TestRailResults.java        # Pass/Fail result reporter
-│   │   └── web/                            # Web UI automation
-│   │       ├── locators/                   # @FindBy page locators
-│   │       │   ├── cart/CartLocators.java
-│   │       │   ├── checkout/CheckoutLocators.java
-│   │       │   ├── login/LoginLocators.java
-│   │       │   └── products/ProductsLocators.java
-│   │       ├── actions/                    # Page action methods
-│   │       │   ├── cart/CartPage.java
-│   │       │   ├── checkout/CheckoutPage.java
-│   │       │   ├── login/LoginPage.java
-│   │       │   └── products/ProductsPage.java
-│   │       └── flows/                      # Business flow orchestration
-│   │           ├── CheckoutFlow.java
-│   │           ├── LoginFlow.java
-│   │           └── ShoppingFlow.java
-│   ├── main/resources/
-│   │   ├── log4j2.xml                      # Console + file logging
-│   │   └── slack.properties                # Slack webhook config
-│   └── test/
-│       ├── java/com/saucedemo/
-│       │   ├── api/tests/                  # API test classes
-│       │   │   ├── ApiBaseTest.java         # API test base (auth, cleanup)
-│       │   │   └── SampleApiTest.java       # 5 sample API tests
-│       │   └── web/tests/                  # Web UI test classes
-│       │       ├── cart/CartTest.java
-│       │       ├── checkout/CheckoutTest.java
-│       │       ├── login/LoginTest.java
-│       │       └── products/ProductsTest.java
-│       └── resources/testng/               # TestNG suite XMLs
-│           ├── sanity.xml                   # 14 sanity tests
-│           ├── regression.xml               # 29 regression tests
-│           ├── api-tests.xml                # 5 API tests
-│           └── cleanup.xml                  # Post-run cleanup
+This repository intentionally demonstrates selected engineering decisions on public practice
+systems. It is not a universal automation platform, a Maven library intended for publication,
+or evidence of operating a production test service at organizational scale.
+
+Included because they make architectural decisions executable:
+
+- Layered UI and API examples with clear ownership boundaries
+- Parallel-session and test-data isolation
+- Failure propagation, cleanup behavior, contracts, and CI gates
+- Small optional examples of reporting and test-management integration
+
+Deliberately outside scope:
+
+- Selenium Grid/cloud-provider orchestration and a large browser/OS matrix
+- Docker/Kubernetes infrastructure, environment provisioning, or secrets-management platforms
+- Database validation, message queues, service virtualization, performance, security, visual,
+  or accessibility testing
+- A plugin system, framework distribution model, compatibility guarantees, or production SLAs
+- Artificially high whole-repository coverage for browser/page-object code
+
+The project favors a coherent demonstration over adding every possible testing feature. The
+reasoning and trade-offs are recorded in [decisions.md](decisions.md).
+
+## Demonstrated design capabilities
+
+- Layered UI automation: locators, page actions, reusable business flows, and tests
+- One fresh Chrome session and temporary browser profile per UI test
+- Four parallel UI class workers with thread-bound WebDriver instances
+- Serialized Selenium Manager startup to prevent parallel Windows driver-extraction races
+- Real API authentication, booking CRUD, typed Java records, and JSON Schema validation
+- Unique booking data per API test and per-test cleanup of owned resources
+- TestNG configuration and test failures propagated to Maven without ignored failures or retries
+- Unit tests plus JaCoCo coverage, Checkstyle, SpotBugs, and Maven Enforcer gates
+- Allure HTTP evidence, browser screenshots/console logs, Log4j2, and optional TestRail reporting
+- GitHub Actions jobs for quality gates, API contracts, and headless UI sanity tests
+- Weekly Maven and GitHub Actions dependency updates through Dependabot
+
+## Architecture
+
+```text
+src/main/java/com/saucedemo/
+|-- api/
+|   |-- booking/       # Restful Booker domain client, test-data factory, cleanup
+|   |-- contracts/     # Auth, booking, and date DTO records
+|   `-- core/          # HTTP transport, request builder, response mapping, endpoints
+|-- lib/base/          # Configuration, per-test lifecycle, driver management
+|-- listeners/         # Allure, API logging, Slack, optional TestRail reporting
+|-- testrail/          # TestRail API integration
+`-- web/
+    |-- locators/      # Page locators
+    |-- actions/       # Page-level behavior
+    `-- flows/         # Business journeys and assertions
+
+src/test/
+|-- java/com/saucedemo/
+|   |-- unit/          # Fast isolated unit tests
+|   |-- api/tests/     # Live API contract and CRUD tests
+|   `-- web/tests/     # Login, products, cart, and checkout tests
+`-- resources/
+    |-- schemas/       # Executable JSON Schemas
+    `-- testng/        # Unit, API, sanity, and regression suites
 ```
 
----
+Each API test worker owns this lifecycle:
 
-## Layered Architecture
-
-```
-┌─────────────────────────────────────────────────┐
-│                   TEST LAYER                     │
-│   LoginTest · ProductsTest · CartTest · etc.     │
-│   SampleApiTest · (your API tests)               │
-├─────────────────────────────────────────────────┤
-│                   FLOW LAYER                     │
-│   LoginFlow · ShoppingFlow · CheckoutFlow        │
-│   Orchestrates multi-page business scenarios     │
-├─────────────────────────────────────────────────┤
-│                  ACTION LAYER                    │
-│   LoginPage · ProductsPage · CartPage · etc.     │
-│   ApiClient · ApiRequestSpecification            │
-├─────────────────────────────────────────────────┤
-│                 LOCATOR LAYER                    │
-│   LoginLocators · ProductsLocators · etc.        │
-│   RestUrlMapper · ContentType · HttpMethod        │
-├─────────────────────────────────────────────────┤
-│               FRAMEWORK CORE                     │
-│   DriverManager · UiBase · PageBase · BaseSetup  │
-│   BaseConfig · Shared · TestData · CleanUp       │
-├─────────────────────────────────────────────────┤
-│              CROSS-CUTTING CONCERNS              │
-│   Allure · TestRail · Slack · Retry · Logging    │
-└─────────────────────────────────────────────────┘
+```text
+authenticate -> create unique booking -> validate DTO/schema -> test behavior -> delete owned booking
 ```
 
----
+Cleanup failures are TestNG configuration failures, so they also fail Maven and CI.
 
-## Tech Stack
+## Technology
 
-| Component | Technology | Version |
-|---|---|---|
-| Language | Java | 11+ |
-| Build Tool | Maven | 3.8+ |
-| Web Automation | Selenium WebDriver | 4.11.0 |
-| API Automation | REST-Assured | 5.3.1 |
-| Test Framework | TestNG | 7.8.0 |
-| Reporting | Allure | 2.23.0 |
-| Logging | Log4j2 | 2.20.0 |
-| Test Management | TestRail API | v2 |
-| Notifications | Slack Webhook (Block Kit) | 1.16.1 |
-| CI/CD | GitLab CI | YAML |
-| Data Parsing | Gson, JsonPath, OpenCSV, Jsoup | Latest |
+| Area | Technology |
+|---|---|
+| Runtime | Java 17, Maven 3.9+ |
+| UI | Selenium 4.47.0, Chrome, Page Object/Flow layers |
+| API | REST Assured 6.0.1, Jackson 2.22.1, JSON Schema |
+| Test/reporting | TestNG 7.12.0, Allure 2.35.4, Log4j2 2.26.1 |
+| Quality | Surefire 3.5.6, JaCoCo 0.8.15, Checkstyle, SpotBugs, Enforcer |
+| CI | GitHub Actions; optional equivalent GitLab CI configuration |
 
----
+## Prerequisites
 
-## Getting Started
+- JDK 17 or newer
+- Maven 3.9 or newer
+- Current Google Chrome for UI suites
+- Network access to the selected UI/API targets
 
-### Prerequisites
+Selenium Manager resolves the compatible ChromeDriver automatically.
 
-- Java 11 or higher
-- Maven 3.8+
-- Google Chrome (latest)
-- ChromeDriver (auto-managed by Selenium 4)
+## Run locally
 
-### Clone & Build
+The default build is the fast, deterministic quality gate:
 
 ```bash
-git clone <repository-url>
-cd saucedemo-automation
-mvn clean compile
+mvn clean verify
 ```
 
-### Run Tests
+It runs 19 unit-test invocations and then enforces API-domain coverage of at least 70%,
+Checkstyle, SpotBugs, Java/Maven versions, and duplicate dependency declarations.
+
+Run live integration suites separately:
 
 ```bash
-# Sanity suite (14 tests)
-mvn clean test -Dtestng.xml=src/test/resources/testng/sanity.xml
-
-# Full regression suite (29 tests)
-mvn clean test -Dtestng.xml=src/test/resources/testng/regression.xml
-
-# API tests (5 tests)
+# Five Restful Booker contract/CRUD tests
 mvn clean test -Dtestng.xml=src/test/resources/testng/api-tests.xml
 
-# Run in headless mode
-HEADLESS=true mvn clean test -Dtestng.xml=src/test/resources/testng/regression.xml
-```
+# Fourteen risk-based UI sanity tests
+mvn clean test -Dtestng.xml=src/test/resources/testng/sanity.xml
 
----
-
-## Allure Reports
-
-### Setup
-
-```bash
-brew install allure
-```
-
-### Generate Report
-
-```bash
+# All twenty-nine UI tests
 mvn clean test -Dtestng.xml=src/test/resources/testng/regression.xml
-allure serve allure-results
 ```
 
-### Report Features
+For PowerShell, quote the Maven property argument if your shell treats it specially:
 
-| Feature | Details |
-|---|---|
-| Screenshots | Captured automatically on test failure |
-| Console Logs | Browser console logs attached per test |
-| Environment Info | Platform, browser, URL, Java version |
-| Step Annotations | `@Step` on actions and flows for traceability |
-| Severity Levels | `@Severity` for test prioritization |
-| Epic/Feature | `@Epic` and `@Feature` for test organization |
+```powershell
+mvn clean test "-Dtestng.xml=src/test/resources/testng/sanity.xml"
+```
 
----
+Run Chrome headlessly by setting `HEADLESS=true` in the environment.
 
 ## Configuration
 
-All configuration is driven by environment variables with sensible defaults:
-
-| Variable | Default | Description |
+| Variable | Default | Purpose |
 |---|---|---|
-| `BASE_URL` | `https://www.saucedemo.com/` | Application URL |
-| `DEFAULT_USERNAME` | `standard_user` | Login username |
-| `DEFAULT_PASSWORD` | `secret_sauce` | Login password |
-| `ENVIRONMENT` | `staging` | Environment name |
-| `HEADLESS` | `false` | Run Chrome headless |
-| `TESTRAIL_URL` | `https://your-org.testrail.net` | TestRail instance |
-| `TESTRAIL_USER` | `automation@example.com` | TestRail user |
-| `TESTRAIL_PASSWORD` | - | TestRail API key |
-| `TESTRAIL_RUN_ID` | `0` | TestRail run ID |
-| `SMTP_HOST` | `smtp.example.com` | Email SMTP server |
+| `BASE_URL` | `https://www.saucedemo.com/` | UI target |
+| `SAUCE_USERNAME` | `standard_user` | Default UI user |
+| `SAUCE_PASSWORD` | `secret_sauce` | Default UI password |
+| `API_BASE_URL` | `https://restful-booker.herokuapp.com` | API target |
+| `API_USERNAME` | `admin` | Restful Booker API user |
+| `API_PASSWORD` | `password123` | Restful Booker API password |
+| `TEST_ENV` | `default` | Environment label in logs/reports |
+| `HEADLESS` | unset | Set to `true` for headless Chrome |
+| `TESTRAIL_RUN_ID` | `0` | Non-zero enables TestRail result publishing |
+| `TESTRAIL_URL` / `TESTRAIL_USER` / `TESTRAIL_PASSWORD` | unset | TestRail connection |
 
----
+Do not commit real environment credentials. Configure secrets in the CI environment.
 
-## CI/CD Pipeline (GitLab)
+## Failure and isolation guarantees
 
-The `.gitlab-ci.yml` defines 6 stages:
+- Surefire has `testFailureIgnore=false`; no suite uses automatic retry listeners.
+- Assertions, exceptions, setup failures, teardown failures, and cleanup failures produce a
+  non-zero Maven exit code.
+- UI suites parallelize classes, while each test method creates and closes its own browser.
+- WebDriver is stored in `ThreadLocal`; no cookies, storage, session, or page state is reused.
+- API methods can run in parallel; each gets a thread-bound client, auth token, cleanup registry,
+  and UUID-based booking payload.
+- Only resources created by the current test are registered and deleted.
 
-```
-sanity-tests → regression-tests → api-tests → retest → cleanup
-```
+## CI and evidence
 
-| Stage | Trigger | Description |
+`.github/workflows/quality.yml` runs on pushes and pull requests to `main`:
+
+| Required job | Command | Evidence retained for 14 days |
 |---|---|---|
-| `sanity-job` | MR without `regression` keyword | Runs 14 sanity tests |
-| `regression-job` | MR with `regression` in commit | Full 29-test regression |
-| `rerun-failed-tests` | After regression (auto) | Re-executes only failed tests |
-| `api-tests-job` | MR with `api` in commit | API test suite |
-| `cicd-trigger-job` | `TRIGGER_PIPELINE_JOB=true` | External pipeline trigger |
-| `cleanup-job` | Always after MR | Post-test resource cleanup |
+| Unit, coverage and static analysis | `mvn verify` | Surefire, JaCoCo, Checkstyle, SpotBugs |
+| Restful Booker API contracts | API TestNG suite | Surefire and Allure HTTP attachments |
+| SauceDemo UI sanity | headless sanity suite | Surefire, Allure, logs, screenshots |
 
-All jobs produce `allure-results/` artifacts retained for 15 days.
+All report uploads use `if: always()` so debugging evidence remains available when a job fails.
+Branch protection should require all three jobs before merging.
 
----
+## Test inventory
 
-## TestRail Integration
+| Scope | Tests/invocations |
+|---|---:|
+| Unit | 19 |
+| UI login | 7 |
+| UI products | 9 |
+| UI cart | 5 |
+| UI checkout | 8 |
+| API contracts and CRUD | 5 |
+| Total | 53 |
 
-Annotate tests with `@TestRail` to report results automatically:
+## Reports and optional integrations
 
-```java
-@Test(description = "Verify login with valid credentials")
-@TestRail(testCaseId = {1001, 1002})
-public void testValidLogin() {
-    // Test implementation
-}
+Allure result files are written to `allure-results/`. After a test run, use an installed Allure
+CLI to open them:
+
+```bash
+allure serve allure-results
 ```
 
-Results are reported as PASS (status_id=1) or FAIL (status_id=4) with method name, description, and error details.
+TestRail publishing remains disabled unless `TESTRAIL_RUN_ID` is non-zero and credentials are
+provided. Slack settings are in `src/main/resources/slack.properties`; keep webhook secrets in
+environment/CI secret storage.
 
----
+## Contributing and license
 
-## Slack Notifications
+Run `mvn clean verify` and the affected live suite before opening a pull request. Add contracts,
+schemas, tests, and explicit cleanup whenever a new API resource is introduced. Add UI behavior
+through the locator -> action -> flow -> test layers.
 
-Test results are posted to Slack via webhook with:
-
-- Suite pass/fail status
-- Per-class pass/fail breakdown
-- Individual test results with retry indicators
-- Total duration and branch info
-- Configurable: notify on failure only, show failed results only
-
-Configure in `src/main/resources/slack.properties`.
-
----
-
-## Parallel Execution
-
-Tests run in parallel at the class level with 3 threads (configurable in TestNG XML):
-
-```xml
-<suite name="Regression Suite" parallel="classes" thread-count="3">
-```
-
-Thread safety is ensured via:
-- `ThreadLocal<WebDriver>` in `DriverManager`
-- `ThreadLocal` shared state in `Shared` enum
-- Independent browser instances per test class
-
----
-
-## Key Design Patterns
-
-| Pattern | Implementation |
-|---|---|
-| Page Object Model | Locators separated from actions |
-| Fluent Builder | `ApiRequestSpecification` chain |
-| Factory | `PageFactory.initElements` in `PageBase` |
-| Template Method | `BaseSetup` lifecycle hooks |
-| Strategy | `RetryAnalyzer` for retry logic |
-| Singleton | `ThreadLocal` driver management |
-| Observer | TestNG listeners for events |
-
----
-
-## Test Coverage
-
-| Module | Tests | Groups |
-|---|---|---|
-| Login | 8 | sanity, regression |
-| Products | 7 | sanity, regression |
-| Cart | 7 | sanity, regression |
-| Checkout | 7 | sanity, regression |
-| API | 5 | api, sanity, regression |
-| **Total** | **34** | |
-
----
-
-## Contributing
-
-1. Create a feature branch from `main`
-2. Follow the layered architecture (Locators → Actions → Flows → Tests)
-3. Add `@TestRail` annotations for test management
-4. Use `@Step` on action/flow methods for Allure traceability
-5. Run sanity suite before pushing
-6. Submit MR with `regression` in commit message for full validation
-
----
+This project is open source under the [MIT License](LICENSE).
 
 ## Companion Playwright Python Project
 
-For the same quality-engineering principles implemented with a modern Python stack, see the
+For the same quality-engineering principles in a modern Python stack, see the
 [Playwright Python Quality Engineering Framework](https://github.com/PrashantSinghT99/playwright-python).
-It is a production-style UI, API, contract, and cross-layer automation framework for the
-[Restful Booker Platform](https://github.com/mwinteringham/restful-booker-platform), built with
-Python, Playwright, pytest, and Pydantic.
+It covers UI, API, executable contracts, cross-layer journeys, isolated parallel data, rich
+failure evidence, and CI gates with Python, Playwright, pytest, Pydantic, Ruff, and mypy.
 
-Key capabilities include:
-
-- Playwright page objects and API domain clients using `APIRequestContext`
-- Typed executable API contracts and validated environment configuration
-- UI-to-API booking journeys with isolated, parallel-safe test data
-- Explicit opt-in controls for data-changing tests
-- Failure screenshots, traces, videos, HTML reports, and JUnit reports
-- GitHub Actions quality gates with Ruff, strict mypy, pytest, and coverage enforcement
-
-Together, the Selenium Java and Playwright Python projects demonstrate comparable UI/API test
-architecture and CI practices across two technology stacks and target applications.
+Together, the Selenium Java and Playwright Python projects demonstrate comparable quality
+engineering decisions across two technology stacks without taking focus away from this project.

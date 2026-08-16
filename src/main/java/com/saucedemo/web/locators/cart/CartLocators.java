@@ -41,11 +41,11 @@ public class CartLocators extends PageBase {
     }
 
     public List<WebElement> getCartItemNameElements() {
-        return cartItemNames;
+        return List.copyOf(cartItemNames);
     }
 
     public List<WebElement> getCartItemPriceElements() {
-        return cartItemPrices;
+        return List.copyOf(cartItemPrices);
     }
 
     public String getCartItemNameByIndex(int index) {

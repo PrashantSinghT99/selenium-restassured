@@ -11,7 +11,6 @@ import io.qameta.allure.Description;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import org.testng.Assert;
-import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
@@ -23,25 +22,16 @@ public class LoginTest extends BaseSetup {
     private LoginPage loginPage;
     private ProductsPage productsPage;
 
-    @BeforeClass(alwaysRun = true)
     @Override
-    protected void classSetup() {
-        // Override to skip auto-login — login tests need the login page
-        com.saucedemo.lib.base.DriverManager driverManager = new com.saucedemo.lib.base.DriverManager();
-        driver = driverManager.initializeDriver();
-        loginFlow = new LoginFlow();
-        loginPage = new LoginPage();
-        productsPage = new ProductsPage();
+    protected boolean shouldAutoLogin() {
+        return false;
     }
 
     @BeforeMethod(alwaysRun = true)
-    public void navigateToLoginPage() {
-        DriverManager.getDriver().get(BaseConfig.getBaseUrl());
-        DriverManager.getDriver().manage().deleteAllCookies();
-        try {
-            ((org.openqa.selenium.JavascriptExecutor) DriverManager.getDriver())
-                    .executeScript("window.sessionStorage.clear(); window.localStorage.clear();");
-        } catch (Exception ignored) { }
+    public void initializePages() {
+        loginFlow = new LoginFlow();
+        loginPage = new LoginPage();
+        productsPage = new ProductsPage();
         DriverManager.getDriver().get(BaseConfig.getBaseUrl());
     }
 

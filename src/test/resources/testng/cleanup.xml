@@ -1,9 +1,0 @@
-<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
-<suite name="Cleanup Suite">
-    <test name="Cleanup">
-        <classes>
-            <!-- Add cleanup test class here when needed -->
-            <!-- <class name="com.saucedemo.web.tests.cleanup.CleanupTest"/> -->
-        </classes>
-    </test>
-</suite>

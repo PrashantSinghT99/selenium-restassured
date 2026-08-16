@@ -61,11 +61,11 @@ public class ProductsLocators extends PageBase {
     }
 
     public List<WebElement> getProductNameElements() {
-        return productNames;
+        return List.copyOf(productNames);
     }
 
     public List<WebElement> getProductPriceElements() {
-        return productPrices;
+        return List.copyOf(productPrices);
     }
 
     public void selectSortOption(String value) {

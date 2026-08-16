@@ -1,17 +1,13 @@
 package com.saucedemo.web.tests.cart;
 
-import com.saucedemo.lib.base.BaseConfig;
 import com.saucedemo.lib.base.BaseSetup;
-import com.saucedemo.lib.base.DriverManager;
 import com.saucedemo.web.actions.cart.CartPage;
 import com.saucedemo.web.actions.products.ProductsPage;
 import com.saucedemo.web.flows.ShoppingFlow;
 import io.qameta.allure.Description;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
-import org.openqa.selenium.JavascriptExecutor;
 import org.testng.Assert;
-import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
@@ -25,22 +21,11 @@ public class CartTest extends BaseSetup {
     private CartPage cartPage;
     private ShoppingFlow shoppingFlow;
 
-    @BeforeClass(alwaysRun = true, dependsOnMethods = "classSetup")
+    @BeforeMethod(alwaysRun = true)
     public void initPages() {
         productsPage = new ProductsPage();
         cartPage = new CartPage();
         shoppingFlow = new ShoppingFlow();
-    }
-
-    @BeforeMethod(alwaysRun = true)
-    public void resetState() {
-        DriverManager.getDriver().get(BaseConfig.getBaseUrl() + "inventory.html");
-        try {
-            ((JavascriptExecutor) DriverManager.getDriver())
-                    .executeScript("localStorage.removeItem('cart-contents');");
-            DriverManager.getDriver().navigate().refresh();
-        } catch (Exception ignored) { }
-        productsPage.isProductsPageDisplayed();
     }
 
     @Test(description = "Add product to cart and verify in cart page", groups = {"sanity"})

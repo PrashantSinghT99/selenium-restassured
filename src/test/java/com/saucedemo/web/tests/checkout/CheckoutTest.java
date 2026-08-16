@@ -1,8 +1,6 @@
 package com.saucedemo.web.tests.checkout;
 
-import com.saucedemo.lib.base.BaseConfig;
 import com.saucedemo.lib.base.BaseSetup;
-import com.saucedemo.lib.base.DriverManager;
 import com.saucedemo.web.actions.cart.CartPage;
 import com.saucedemo.web.actions.checkout.CheckoutPage;
 import com.saucedemo.web.actions.products.ProductsPage;
@@ -10,9 +8,7 @@ import com.saucedemo.web.flows.CheckoutFlow;
 import io.qameta.allure.Description;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
-import org.openqa.selenium.JavascriptExecutor;
 import org.testng.Assert;
-import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
@@ -25,23 +21,12 @@ public class CheckoutTest extends BaseSetup {
     private CheckoutPage checkoutPage;
     private CheckoutFlow checkoutFlow;
 
-    @BeforeClass(alwaysRun = true, dependsOnMethods = "classSetup")
+    @BeforeMethod(alwaysRun = true)
     public void initPages() {
         productsPage = new ProductsPage();
         cartPage = new CartPage();
         checkoutPage = new CheckoutPage();
         checkoutFlow = new CheckoutFlow();
-    }
-
-    @BeforeMethod(alwaysRun = true)
-    public void resetState() {
-        DriverManager.getDriver().get(BaseConfig.getBaseUrl() + "inventory.html");
-        try {
-            ((JavascriptExecutor) DriverManager.getDriver())
-                    .executeScript("localStorage.removeItem('cart-contents');");
-            DriverManager.getDriver().navigate().refresh();
-        } catch (Exception ignored) { }
-        productsPage.isProductsPageDisplayed();
     }
 
     @Test(description = "Complete full checkout with single product", groups = {"sanity"})

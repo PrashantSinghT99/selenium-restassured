@@ -1,6 +1,7 @@
 package com.saucedemo.listeners;
 
 import com.saucedemo.lib.base.DriverManager;
+import io.qameta.allure.Allure;
 import io.qameta.allure.Attachment;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
@@ -20,9 +21,8 @@ public class AllureListener implements ITestListener {
         return ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES);
     }
 
-    @Attachment(value = "{0}", type = "text/plain")
-    public static String saveTextLog(String message) {
-        return message;
+    public static void saveTextLog(String message) {
+        Allure.addAttachment("Failure context", "text/plain", message);
     }
 
     @Override
@@ -38,7 +38,7 @@ public class AllureListener implements ITestListener {
     @Override
     public void onTestFailure(ITestResult result) {
         System.out.println("Test failed: " + getTestMethodName(result));
-        WebDriver driver = DriverManager.getDriver();
+        WebDriver driver = DriverManager.getDriverOrNull();
         if (driver != null) {
             System.out.println("Screenshot captured for test case: " + getTestMethodName(result));
             saveFailureScreenshot(driver);

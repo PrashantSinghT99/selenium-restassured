@@ -2,7 +2,6 @@
 <suite name="API Test Suite" parallel="methods" thread-count="3">
     <listeners>
         <listener class-name="com.saucedemo.listeners.ApiLogListener"/>
-        <listener class-name="com.saucedemo.listeners.RetryListener"/>
     </listeners>
 
     <test name="API Sanity Tests">
@@ -12,7 +11,7 @@
             </run>
         </groups>
         <classes>
-            <class name="com.saucedemo.api.tests.SampleApiTest"/>
+            <class name="com.saucedemo.api.tests.BookingApiContractTest"/>
         </classes>
     </test>
 </suite>

@@ -1,8 +1,13 @@
 package com.saucedemo.api.core;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import java.util.Map;
 
 public class ApiResponse {
+
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private long responseTime;
     private String responseBody;
@@ -44,19 +49,30 @@ public class ApiResponse {
     }
 
     public Map<String, String> getCookies() {
-        return cookies;
+        return cookies == null ? null : Map.copyOf(cookies);
     }
 
     public void setCookies(Map<String, String> cookies) {
-        this.cookies = cookies;
+        this.cookies = cookies == null ? null : Map.copyOf(cookies);
     }
 
     public Map<String, String> getHeaders() {
-        return headers;
+        return headers == null ? null : Map.copyOf(headers);
     }
 
     public void setHeaders(Map<String, String> headers) {
-        this.headers = headers;
+        this.headers = headers == null ? null : Map.copyOf(headers);
+    }
+
+    public <T> T bodyAs(Class<T> type) {
+        if (responseBody == null || responseBody.isBlank()) {
+            throw new ApiClientException("Cannot deserialize an empty API response as " + type.getSimpleName());
+        }
+        try {
+            return OBJECT_MAPPER.readValue(responseBody, type);
+        } catch (JsonProcessingException exception) {
+            throw new ApiClientException("Response does not match DTO " + type.getSimpleName(), exception);
+        }
     }
 
     @Override

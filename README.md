@@ -1,6 +1,6 @@
 # Selenium Java Quality Engineering Reference Project
 
-[![Quality Engineering CI](https://github.com/PrashantSinghT99/selenium-java-automation/actions/workflows/quality.yml/badge.svg)](https://github.com/PrashantSinghT99/selenium-java-automation/actions/workflows/quality.yml)
+[![Quality Engineering CI](https://github.com/PrashantSinghT99/selenium-restassured-framework/actions/workflows/quality.yml/badge.svg)](https://github.com/PrashantSinghT99/selenium-restassured-framework/actions/workflows/quality.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A portfolio reference implementation built with Java 17, Selenium, REST Assured, TestNG,

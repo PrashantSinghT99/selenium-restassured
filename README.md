@@ -36,7 +36,7 @@ Deliberately outside scope:
 - Artificially high whole-repository coverage for browser/page-object code
 
 The project favors a coherent demonstration over adding every possible testing feature. The
-reasoning and trade-offs are recorded in [decisions.md](decisions.md).
+reasoning and trade-offs are recorded in [docs/decisions.md](docs/decisions.md).
 
 ## Demonstrated design capabilities
 

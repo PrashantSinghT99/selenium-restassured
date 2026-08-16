@@ -304,7 +304,7 @@ intended for that commit maps to a decision above.
 
 - `README.md`: reference-project positioning, scope/non-goals, accurate commands, architecture,
   CI behavior, isolation guarantees, inventory, license, and final Playwright companion section.
-- `decisions.md`: this decision and scope-control record.
+- `docs/decisions.md`: this decision and scope-control record.
 - `LICENSE`: MIT license.
 - `pom.xml`: project metadata, Java/dependency upgrades, strict Surefire behavior, and all local
   quality gates.
@@ -380,8 +380,8 @@ These are bounded corrections surfaced by the new gates, not new product feature
 ### Explicitly excluded from the implementation commit
 
 - `.gitignore`: it contained pre-existing user edits before this implementation. The working-copy
-  exception for `decisions.md` does not need to be committed because a tracked file remains
-  tracked; the user-owned ignore policy should be handled separately.
+  exception for `docs/decisions.md` does not need to be committed because the moved file will be
+  tracked explicitly; the user-owned ignore policy should be handled separately.
 - `STUDY_CHECKLIST.txt`: pre-existing untracked user material unrelated to the project changes.
 - Generated `target/`, `allure-results/`, logs, screenshots, browser profiles, and downloaded
   dependencies.

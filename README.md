@@ -1,4 +1,4 @@
-# Selenium Java Quality Engineering Reference Project
+# Selenium Java Quality Engineering
 
 [![Quality Engineering CI](https://github.com/PrashantSinghT99/selenium-restassured-framework/actions/workflows/quality.yml/badge.svg)](https://github.com/PrashantSinghT99/selenium-restassured-framework/actions/workflows/quality.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)

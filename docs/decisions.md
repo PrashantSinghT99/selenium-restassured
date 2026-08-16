@@ -265,6 +265,22 @@ Changes:
 - Recorded 19 unit invocations, 5 API tests, 14 sanity UI tests, and 29 full UI tests.
 - Added this decision log and linked it from the README.
 
+### D-017: Synchronize UI actions instead of retrying tests
+
+Decision: Retry a browser interaction only while the element is temporarily non-interactable,
+intercepted, or stale; do not retry the complete test.
+
+Why: A Linux CI run on Chrome 151 exposed the SauceDemo side-menu animation: the logout element
+was present but not yet interactable. The former helper returned a boolean that the caller ignored,
+then clicked immediately. A bounded action-level wait models the UI transition while preserving
+strict test-failure semantics and avoiding blanket test retries.
+
+Changes:
+
+- Added a bounded, polling `clickWhenInteractable` primitive to `UiBase`.
+- Changed logout to use the synchronized click result instead of ignored precondition booleans.
+- Kept automatic TestNG retries disabled; persistent interaction failures still fail Maven and CI.
+
 ## Deliberately retained existing features
 
 The following existing components remain as small examples but were not expanded:
@@ -360,12 +376,13 @@ These are bounded corrections surfaced by the new gates, not new product feature
 - `SlackReporter.java` and `TestNGSlackReporter.java`: close the properties stream, contain mutable
   static state, remove wildcard imports, and expose narrow accessors.
 - `TestInfo.java`: explicit imports and safe bracing.
-- `UiBase.java`: explicit Selenium imports and null-safe page-ready comparison.
+- `UiBase.java`: explicit Selenium imports, null-safe page-ready comparison, and bounded
+  interaction synchronization.
 - `CSVReaderUtil.java`: explicit UTF-8 instead of platform-default encoding.
 - `EmailUtils.java` and `TestRailAPIClient.java`: explicit imports without behavior expansion.
 - `JavaUtils.java`: explicit imports and readable Java 17 switch logic.
 - `AllureListener.java`: safe driver lookup and a real text attachment side effect.
-- `CartLocators.java` and `ProductsLocators.java`: defensive list views.
+- `CartLocators.java` and `ProductsLocators.java`: defensive list views and synchronized logout.
 - `TestData.java`: remove the unused placeholder external URL and clarify its UI-only purpose.
 
 ### Obsolete code removed

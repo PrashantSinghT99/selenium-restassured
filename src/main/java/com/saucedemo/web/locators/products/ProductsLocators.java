@@ -130,9 +130,7 @@ public class ProductsLocators extends PageBase {
     }
 
     public void clickLogout() {
-        awaitElementByXPath("//a[@id='logout_sidebar_link']", TIMEOUT);
-        awaitForElementToBeClickable(logoutLink, TIMEOUT);
-        logoutLink.click();
+        clickWhenInteractable(logoutLink, TIMEOUT);
     }
 
     public void clickResetAppState() {

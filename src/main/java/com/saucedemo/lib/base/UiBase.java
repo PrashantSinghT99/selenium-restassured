@@ -1,8 +1,11 @@
 package com.saucedemo.lib.base;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.ElementClickInterceptedException;
+import org.openqa.selenium.ElementNotInteractableException;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.NoSuchElementException;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -52,6 +55,22 @@ public class UiBase extends DriverManager {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    public void clickWhenInteractable(WebElement element, int timeOutInSeconds) {
+        new FluentWait<>(getDriver())
+                .withTimeout(Duration.ofSeconds(timeOutInSeconds))
+                .pollingEvery(Duration.ofMillis(200))
+                .ignoring(ElementNotInteractableException.class)
+                .ignoring(ElementClickInterceptedException.class)
+                .ignoring(StaleElementReferenceException.class)
+                .until(webDriver -> {
+                    if (!element.isDisplayed() || !element.isEnabled()) {
+                        return false;
+                    }
+                    element.click();
+                    return true;
+                });
     }
 
     public boolean awaitForElementNotPresent(WebElement element, int timeOutInSeconds) {

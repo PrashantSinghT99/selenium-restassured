@@ -4,26 +4,6 @@ A production-grade Selenium Java automation framework featuring both **Web UI** 
 
 **Target Application:** [SauceDemo](https://www.saucedemo.com/)
 
-## Companion Playwright Python Project
-
-For the same quality-engineering principles implemented with a modern Python stack, see the
-[Playwright Python Quality Engineering Framework](https://github.com/PrashantSinghT99/playwright-python).
-It is a production-style UI, API, contract, and cross-layer automation framework for the
-[Restful Booker Platform](https://github.com/mwinteringham/restful-booker-platform), built with
-Python, Playwright, pytest, and Pydantic.
-
-Key capabilities include:
-
-- Playwright page objects and API domain clients using `APIRequestContext`
-- Typed executable API contracts and validated environment configuration
-- UI-to-API booking journeys with isolated, parallel-safe test data
-- Explicit opt-in controls for data-changing tests
-- Failure screenshots, traces, videos, HTML reports, and JUnit reports
-- GitHub Actions quality gates with Ruff, strict mypy, pytest, and coverage enforcement
-
-Together, the Selenium Java and Playwright Python projects demonstrate comparable UI/API test
-architecture and CI practices across two technology stacks and target applications.
-
 ---
 
 ## Architecture Overview
@@ -347,3 +327,25 @@ Thread safety is ensured via:
 4. Use `@Step` on action/flow methods for Allure traceability
 5. Run sanity suite before pushing
 6. Submit MR with `regression` in commit message for full validation
+
+---
+
+## Companion Playwright Python Project
+
+For the same quality-engineering principles implemented with a modern Python stack, see the
+[Playwright Python Quality Engineering Framework](https://github.com/PrashantSinghT99/playwright-python).
+It is a production-style UI, API, contract, and cross-layer automation framework for the
+[Restful Booker Platform](https://github.com/mwinteringham/restful-booker-platform), built with
+Python, Playwright, pytest, and Pydantic.
+
+Key capabilities include:
+
+- Playwright page objects and API domain clients using `APIRequestContext`
+- Typed executable API contracts and validated environment configuration
+- UI-to-API booking journeys with isolated, parallel-safe test data
+- Explicit opt-in controls for data-changing tests
+- Failure screenshots, traces, videos, HTML reports, and JUnit reports
+- GitHub Actions quality gates with Ruff, strict mypy, pytest, and coverage enforcement
+
+Together, the Selenium Java and Playwright Python projects demonstrate comparable UI/API test
+architecture and CI practices across two technology stacks and target applications.

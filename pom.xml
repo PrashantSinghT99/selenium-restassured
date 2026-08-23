@@ -41,7 +41,7 @@
         <jacoco.version>0.8.15</jacoco.version>
         <checkstyle.version>3.6.0</checkstyle.version>
         <spotbugs.version>4.10.3.0</spotbugs.version>
-        <enforcer.version>3.6.2</enforcer.version>
+        <enforcer.version>3.6.3</enforcer.version>
     </properties>
 
     <dependencies>
